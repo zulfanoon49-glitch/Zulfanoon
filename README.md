@@ -31,7 +31,7 @@ Every site is a standalone Django application running in its own Docker containe
 connected through a single PostgreSQL cluster with schema-per-site isolation.
 
 From finance calculators to AI tools directories, PDF utilities to CV builders,
-the entire platform runs on Contabo VPS behind Cloudflare, orchestrated with
+the entire platform runs on an Ubuntu VPS behind Cloudflare, orchestrated with
 Docker Compose and Nginx.
 
 ---
@@ -69,7 +69,7 @@ Docker Compose and Nginx.
                   │        │        │        │                   │
          ┌────────┴──┐ ┌───┴────┐ ┌─┴──────┐┌┴──────────┐ ┌────┴────┐
          │   main    │ │  calc  │ │ tools  ││ devtools  │ │   ai    │
-         │  :8001    │ │ :8002  │ │ :8003  ││  :8004    │ │  :8005  │
+         │  Django   │ │ Django │ │ Django ││  Django   │ │ Django  │
          └─────┬─────┘ └───┬────┘ └───┬────┘└─────┬─────┘ └────┬────┘
                │            │          │           │             │
                └────────────┴──────────┴───────────┴─────────────┘
@@ -117,8 +117,8 @@ Three-layer cache strategy:
 | **Frontend** | HTML5, Tailwind CSS 3.4, vanilla JavaScript (server-rendered) |
 | **Reverse Proxy** | Nginx (subdomain routing, static files, SSL termination) |
 | **CDN & DNS** | Cloudflare (Flexible SSL, DDoS protection, caching) |
-| **Containerization** | Docker Compose (20 services) |
-| **Hosting** | Contabo VPS (4 vCPU, 8GB RAM), Ubuntu |
+| **Containerization** | Docker Compose |
+| **Hosting** | Ubuntu VPS |
 | **PDF Generation** | Playwright/Chromium sidecar (internal HTTP service) |
 | **Image Processing** | Pillow 10.x, rembg ONNX (background removal) |
 | **Media Download** | yt-dlp with WARP SOCKS5 proxy + PO Token provider |
@@ -136,8 +136,8 @@ Three-layer cache strategy:
 - **Multi-site Monorepo** — 11+ independent Django sites sharing infrastructure, each with its own Docker container, port, and schema
 - **Single Sign-On** — JWT auth across all subdomains via `.zulfanoon.com` HttpOnly cookies
 - **Schema-per-Site PostgreSQL** — Maximum data isolation with shared public schema for cross-cutting concerns
-- **Internal API Layer** — Subdomains call the central API over Docker's internal network (`http://main:8000`)
-- **Docker Compose Orchestration** — 20 services including PostgreSQL, Redis, Celery workers, WARP VPN, and Playwright sidecar
+- **Internal API Layer** — Subdomains call the central API over Docker's internal network
+- **Docker Compose Orchestration** — PostgreSQL, Redis, Celery workers, and sidecar services for PDF generation and background removal
 - **Progressive Web App** — Offline-capable with service worker, installable on mobile/home screen
 - **SEO Optimized** — Server-side rendering, per-page meta tags, JSON-LD schema markup, auto-generated sitemaps
 - **Developer Experience** — Single `make dev` to spin up every service, `make deploy calc` for targeted deployments
@@ -151,18 +151,18 @@ Three-layer cache strategy:
 ```
 Web-EcoSystem/
 ├── sites/                          # Django applications (one per subdomain)
-│   ├── main/                       # Central hub & API (port 8001)
-│   ├── calc/                       # Finance calculators (port 8002)
-│   ├── tools/                      # PDF & image tools (port 8003)
-│   ├── devtools/                   # Developer tools (port 8004)
-│   ├── ai/                         # AI tools directory (port 8005)
-│   ├── auth/                       # Authentication service (port 8006)
-│   ├── prompts/                    # Prompt library (port 8007)
-│   ├── cv/                         # Resume builder (port 8008)
-│   ├── media/                      # Media downloader (port 8009)
-│   ├── admin/                      # Admin dashboard (port 8010)
-│   ├── bgremover/                  # Background remover (port 8011)
-│   ├── qr/                         # QR code generator (port 8012)
+│   ├── main/                       # Central hub & API
+│   ├── calc/                       # Finance calculators
+│   ├── tools/                      # PDF & image tools
+│   ├── devtools/                   # Developer tools
+│   ├── ai/                         # AI tools directory
+│   ├── auth/                       # Authentication service
+│   ├── prompts/                    # Prompt library
+│   ├── cv/                         # Resume builder
+│   ├── media/                      # Media downloader
+│   ├── admin/                      # Admin dashboard
+│   ├── bgremover/                  # Background remover
+│   ├── qr/                         # QR code generator
 │   ├── pdf/                        # Playwright PDF sidecar (internal)
 │   └── bgremover-worker/           # rembg ONNX sidecar (internal)
 │
@@ -184,8 +184,8 @@ Web-EcoSystem/
 │   └── fonts/                      # WOFF2 variable fonts + TTF for PDF rendering
 │
 ├── infrastructure/                 # Deployment configuration
-│   ├── docker-compose.yml          # 20-service orchestration
-│   ├── nginx/                      # Nginx reverse proxy config (848 lines)
+│   ├── docker-compose.yml          # Service orchestration
+│   ├── nginx/                      # Nginx reverse proxy config
 │   └── scripts/                    # Site scaffolding, PWA icon generation
 │
 ├── docs/                           # Comprehensive documentation
@@ -242,19 +242,7 @@ make css
 make dev
 ```
 
-Each site runs on its own port — access them at:
-- Main Hub: `http://localhost:8001`
-- Calculators: `http://localhost:8002`
-- PDF Tools: `http://localhost:8003`
-- Dev Tools: `http://localhost:8004`
-- AI Directory: `http://localhost:8005`
-- Auth: `http://localhost:8006`
-- Prompt Library: `http://localhost:8007`
-- CV Builder: `http://localhost:8008`
-- Media Downloader: `http://localhost:8009`
-- Admin Dashboard: `http://localhost:8010`
-- Background Remover: `http://localhost:8011`
-- QR Generator: `http://localhost:8012`
+Each site runs on its own port — refer to `docker-compose.yml` for the port map.
 
 ### Running Tests
 
@@ -302,14 +290,14 @@ This creates the full directory structure, `settings.py`, `urls.py`, `wsgi.py`,
 
 ## Deployment
 
-Zulfanoon runs on a **Contabo VPS** (4 vCPU, 8GB RAM, Ubuntu) behind **Cloudflare**.
+Zulfanoon runs on an **Ubuntu VPS** behind **Cloudflare**.
 
 ### Production Stack
 
-- **20 Docker containers** orchestrated via Docker Compose
+- **Docker Compose** orchestration across multiple services
 - **Nginx** reverse proxy handles subdomain routing, static file serving, and SSL
-- **Cloudflare Flexible SSL** at the edge (Let's Encrypt certs issued for Full Strict upgrade)
-- **Deployment** via `./deploy.sh` — git push, VPS pull, Docker build, health check
+- **Cloudflare** at the edge for DDoS protection, caching, and SSL
+- **Deployment** via `./deploy.sh` — git push, server pull, Docker build, health check
 
 ### Deploy a Site
 
@@ -326,23 +314,6 @@ Zulfanoon runs on a **Contabo VPS** (4 vCPU, 8GB RAM, Ubuntu) behind **Cloudflar
 # Rebuild CSS only (no Docker rebuild)
 ./deploy.sh --css-only
 ```
-
-### Port Map
-
-| Site | Port |
-|------|------|
-| main | 8001 |
-| calc | 8002 |
-| tools | 8003 |
-| devtools | 8004 |
-| ai | 8005 |
-| auth | 8006 |
-| prompts | 8007 |
-| cv | 8008 |
-| media | 8009 |
-| admin | 8010 |
-| bgremover | 8011 |
-| qr | 8012 |
 
 ---
 
